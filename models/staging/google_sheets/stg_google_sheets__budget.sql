@@ -1,7 +1,7 @@
 {{ config(
     materialized='incremental',
     unique_key = '_row',
-    incremental_strategy='delete+insert'
+    incremental_strategy='merge'
     ) 
     }}
 
