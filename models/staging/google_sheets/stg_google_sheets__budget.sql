@@ -1,22 +1,29 @@
-with 
+{{ config(
+    materialized='incremental',
+    unique_key = '_row',
+    incremental_strategy='delete+insert'
+    ) 
+    }}
 
-source as (
+WITH stg_budget_products AS (
+    SELECT * 
+    FROM {{ source('google_sheets','budget') }}
 
-    select * from {{ source('google_sheets', 'budget') }}
+    ),
 
-),
+renamed_casted AS (
+    SELECT
+          _row
+        , month
+        , quantity 
+        , _fivetran_synced
+    FROM stg_budget_products
+    )
 
-renamed as (
+SELECT * FROM renamed_casted
 
-    select
-        _row,
-        quantity,
-        month,
-        product_id,
-        _fivetran_synced
+{% if is_incremental() %}
 
-    from source
+	  WHERE _fivetran_synced > (SELECT MAX(_fivetran_synced) FROM {{ this }} )
 
-)
-
-select * from renamed
+{% endif %}
